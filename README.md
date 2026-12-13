@@ -1,6 +1,32 @@
 # Videl_RPG
 
-Project asset storage.
+ビーデルを主人公にした1対1戦闘RPGの個人制作リポジトリ。
 
-- `assets/voices/`: MP3 voice files (original IDs and filenames).
-- Voice dialogue catalog is maintained separately in Excel.
+## 遊び方
+
+`index.html` をブラウザで開く（GitHub Pages を有効にしていれば、そのURLから遊べる）。
+URLの末尾に `?debug` を付けると、内部の気力・フェーズ・敵の予定行動が表示される。
+
+## 戦闘プロトタイプの仕組み
+
+- **ステータス**：HP／スタミナ／体勢（画面に表示）＋ 気力（内部だけで使う）
+  - 体勢が0になるとダウン。ダウン中は「立ち上がる」と「身を固める」しか選べない
+- **戦況フェーズ**：余裕 → 苦戦 → 劣勢 →（ダウン）
+  - 気力とHPから決まる。被弾・ガード崩し・空振り・ダウンで気力が下がり、反撃が成功すると上がる
+  - 表情・イラスト・描写テキスト・ボイスはフェーズに合わせて変わる
+- **行動**：お互い同時に選ぶ。じゃんけんのような相性がある
+  - 通常攻撃は強攻撃を潰せる
+  - 強攻撃はガードを崩せる
+  - ガードは通常攻撃を防げる
+  - 回避は強攻撃をかわすと、反撃のチャンス（次の攻撃が1.5倍）になる
+  - スタミナや体勢が足りないと、使えない行動がある
+- **敵の予兆**：敵は行動の前に予兆を見せるが、25%はフェイント。劣勢のときは読めないことがある
+
+## ファイル構成
+
+- `index.html` / `css/style.css`：画面
+- `js/battle.js`：戦闘処理。数値は先頭の `CFG` でまとめて調整できる
+- `js/voices.js`：ボイスと使う場面の対応表（encounter, start, rally, taunt, atk, strong, hurt_light, hurt_heavy, hurt_big など）
+- `assets/voices/`：MP3ボイス（`V00001_分類_セリフ.mp3`）。ファイル名の3つ目の項目が、ゲーム内のセリフとして表示される
+- `assets/images/`：立ち絵（任意）。`videl_calm.png` / `videl_struggle.png` / `videl_pinch.png` / `videl_down.png` を置くと、フェーズに合わせて表示される
+- ボイスの台帳はExcelで別に管理している

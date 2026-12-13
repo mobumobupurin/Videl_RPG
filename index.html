@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Videl RPG 戦闘プロトタイプ</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <header>
+    <span id="turn">ターン 1</span>
+    <button id="voice-toggle" type="button">🔊 ボイスON</button>
+  </header>
+
+  <section class="enemy">
+    <div id="e-name" class="name">仮面の格闘家</div>
+    <div class="bars">
+      <label>HP</label><div id="e-hp" class="bar hp"><i></i><b></b></div>
+      <label>体勢</label><div id="e-pos" class="bar pos"><i></i><b></b></div>
+    </div>
+  </section>
+
+  <section id="portrait" data-phase="">
+    <img alt="">
+    <div class="phase-box">
+      <div id="phase">余裕</div>
+      <div id="face"></div>
+      <div id="chance" style="display:none">⚡ チャンス！</div>
+    </div>
+  </section>
+
+  <section class="hero">
+    <div class="name">ビーデル</div>
+    <div class="bars">
+      <label>HP</label><div id="h-hp" class="bar hp"><i></i><b></b></div>
+      <label>スタミナ</label><div id="h-st" class="bar st"><i></i><b></b></div>
+      <label>体勢</label><div id="h-pos" class="bar pos"><i></i><b></b></div>
+    </div>
+  </section>
+
+  <div id="hint"></div>
+  <div id="log"></div>
+  <div id="debug" hidden></div>
+  <div id="actions"></div>
+</div>
+
+<div id="title" class="overlay">
+  <h1>Videl RPG</h1>
+  <p>戦闘プロトタイプ</p>
+  <button id="start" type="button">戦闘開始</button>
+  <p class="note">ボイスが流れます（右上でON/OFF）</p>
+</div>
+
+<div id="result" class="overlay" hidden>
+  <h1 id="result-title"></h1>
+  <p id="result-body"></p>
+  <button id="retry" type="button">もう一度戦う</button>
+</div>
+
+<script src="js/voices.js"></script>
+<script src="js/battle.js"></script>
+</body>
+</html>
