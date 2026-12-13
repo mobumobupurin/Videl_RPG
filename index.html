@@ -9,8 +9,11 @@
 <body>
 <main id="app">
   <header>
-    <span id="turn">ターン 1</span>
-    <button id="voice-toggle" type="button">🔊 ボイスON</button>
+    <span id="turn">ラウンド 1</span>
+    <span class="toggles">
+      <button id="sfx-toggle" type="button">🔔 効果音</button>
+      <button id="voice-toggle" type="button">🔊 ボイス</button>
+    </span>
   </header>
 
   <section class="enemy">
@@ -32,6 +35,7 @@
     </div>
   </section>
 
+  <div id="phase-banner" class="hero"><b>ビーデルのターン</b><span></span></div>
   <div id="hint"></div>
   <div id="log" aria-live="polite"></div>
   <div id="debug" hidden></div>
@@ -42,6 +46,7 @@
 <div id="title" class="overlay">
   <h1>Videl RPG</h1>
   <p>スタミナ制バトル</p>
+  <p class="note">ビーデルのターンで攻撃を選び、相手のターンで防御を選びます。</p>
   <button id="start" type="button">戦闘開始</button>
   <p class="note">スタミナが尽きても戦闘は続きます。<br>やめるときは「降参する」を押してください。</p>
 </div>

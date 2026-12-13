@@ -63,3 +63,16 @@ header button { background: none; border: 1px solid #444; color: #ccc; border-ra
 @keyframes pulse-bar { 50% { background: #4a1f28; } }
 #actions button small { white-space: pre-line; text-align: center; }
 #surrender.armed { background: #8a2232; color: #fff; border-color: #d43c4c; }
+
+/* ---- ターン交互・効果音 ---- */
+header .toggles { display: flex; gap: 6px; }
+#phase-banner { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 10px; border-radius: 8px; font-size: 12px; transition: background .3s; }
+#phase-banner b { font-size: 15px; }
+#phase-banner.hero { background: linear-gradient(90deg, #6b2a45, #2a1d2e); color: #ffd3e2; }
+#phase-banner.enemy { background: linear-gradient(90deg, #233a66, #1b1d2e); color: #cfe0ff; }
+#log .phase-h { color: #ff9cc0; font-weight: bold; margin-top: 10px; border-left: 3px solid #ff6fa3; padding-left: 6px; }
+#log .phase-e { color: #9cc4ff; font-weight: bold; margin-top: 10px; border-left: 3px solid #5d8fe6; padding-left: 6px; }
+#actions[data-count="3"] { grid-template-columns: 1fr 1fr 1fr; }
+#actions[data-count="3"] button { font-size: 14px; }
+#portrait.shake { animation: shake .35s; }
+@keyframes shake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
