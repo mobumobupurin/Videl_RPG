@@ -12,11 +12,13 @@ const DEBUG = new URLSearchParams(location.search).has('debug');
 const CFG = {
   hero:  { name: 'ビーデル',     hp: 100, st: 100, pos: 100 },
   enemy: { name: '仮面の格闘家', hp: 120, st: 100, pos: 100 },
-  cost:  { attack: 10, strong: 25, guard: 0, evade: 15 },
+  cost:  { attack: 12, strong: 28, guard: 0, evade: 18, standup: 0, endure: 0 },
   dmg:   { attack: 15, strong: 30, guardBreak: 16, chip: 2 },
   posDmg:{ attack: 12, strong: 28, guardBreak: 45, blocked: 12, interrupt: 20, whiff: 25 },
   evade: { vsAttack: 0.55, vsStrong: 0.8 },
-  regen: { base: 10, guard: 16, down: 12, pos: 8 },
+  regen: { base: 3, guard: 18, guardHit: 5, down: 10, pos: 8 },
+  staminaHit: { blocked: 5, grazed: 3, hit: 7, interrupt: 9, heavy: 13, guardbreak: 18 },
+  fatigue: { tired: 50, exhausted: 25 },
   hintTruth: 0.75,
 };
 
@@ -92,6 +94,11 @@ function phaseOf(h) {
   return s >= 80 ? 'calm' : s >= 50 ? 'struggle' : 'pinch';
 }
 
+function fatigueOf(f) {
+  const pct = f.st / f.maxSt * 100;
+  return pct <= CFG.fatigue.exhausted ? 'exhausted' : pct <= CFG.fatigue.tired ? 'tired' : 'fresh';
+}
+
 function availability(f) {
   if (f.down) return { standup: true, endure: true };
   return {
@@ -134,14 +141,16 @@ function planEnemy() {
 // ---------- 判定 ----------
 function atkMod(f) {
   let m = 1;
-  if (f.st < 20) m *= 0.8;
+  if (fatigueOf(f) === 'exhausted') m *= 0.7;
+  else if (fatigueOf(f) === 'tired') m *= 0.9;
   if (f.chance) m *= 1.5;
   if (f === G.hero && phaseOf(f) === 'pinch') m *= 0.9;
   return m;
 }
 function evadeRate(f, base) {
   let r = base;
-  if (f.st < 20) r *= 0.6;
+  if (fatigueOf(f) === 'exhausted') r *= 0.55;
+  else if (fatigueOf(f) === 'tired') r *= 0.8;
   if (f === G.hero) { const p = phaseOf(f); if (p === 'struggle') r *= 0.9; if (p === 'pinch') r *= 0.7; }
   return r;
 }
@@ -210,10 +219,12 @@ const txt = (side, t, phase) => {
 
 // ---------- ターン処理 ----------
 async function takeTurn(heroAct) {
-  if (G.busy || G.over) return;
+  if (!G.plan || G.busy || G.over || availability(G.hero)[heroAct] !== true) return;
   G.busy = true; render();
   const h = G.hero, e = G.enemy, eAct = G.plan.act;
   const phaseBefore = phaseOf(h);
+  const fatigueBefore = fatigueOf(h);
+  const stBefore = h.st;
   const lines = [];
   const say = (tag, who = 'ビーデル') => { const l = Voice.say(tag); if (l) lines.push({ cls: 'line', text: `${who}「${l}」` }); };
   const nar = t => t && lines.push({ cls: 'nar', text: t });
@@ -233,6 +244,7 @@ async function takeTurn(heroAct) {
 
   // ビーデルの行動ボイス
   if (heroAct === 'attack') say('atk');
+  if (heroAct === 'evade') say('evade');
   if (heroAct === 'strong') say(phaseBefore === 'calm' && Math.random() < 0.3 ? 'rally' : 'strong');
 
   const rH = finalize(strike(h, e, heroAct, eAct), eAct); // ビーデル→敵
@@ -260,6 +272,12 @@ async function takeTurn(heroAct) {
   if (rE.t === 'whiff') { e.pos -= CFG.posDmg.whiff; h.chance = true; h.spirit += 5; if (phaseBefore === 'calm') say('taunt'); }
   if (rE.t === 'evaded') h.spirit += 2;
 
+  // 被弾によるスタミナ減少（攻撃とは別の消耗）
+  e.st -= CFG.staminaHit[rH.t] || 0;
+  h.st -= CFG.staminaHit[rE.t] || 0;
+  if (rH.t === 'whiff') h.st -= 5;
+  if (rE.t === 'whiff') e.st -= 5;
+
   // チャンス消費
   if (['attack', 'strong'].includes(heroAct)) h.chance = false;
   if (['attack', 'strong'].includes(eAct)) e.chance = false;
@@ -267,7 +285,8 @@ async function takeTurn(heroAct) {
 
   // 回復
   for (const [f, a, hit] of [[h, heroAct, h.hp < hpH0], [e, eAct, e.hp < hpE0]]) {
-    f.st += f.down ? CFG.regen.down : a === 'guard' ? CFG.regen.guard : CFG.regen.base;
+    f.st = Math.max(0, f.st);
+    f.st += f.down ? CFG.regen.down : a === 'guard' ? (hit ? CFG.regen.guardHit : CFG.regen.guard) : CFG.regen.base;
     if (a === 'endure') f.pos += 30;
     else if (!hit && !f.down) f.pos += CFG.regen.pos;
   }
@@ -282,7 +301,14 @@ async function takeTurn(heroAct) {
     }
     if (f.down && f.pos >= 60) { f.down = false; nar(f === h ? 'ビーデルはなんとか体を起こした。' : `${e.name}が体勢を立て直した。`); }
   }
-  if (h.st < 30) h.spirit -= 2; // 疲れてくると気持ちも削られる
+  const fatigueAfter = fatigueOf(h);
+  const deltaSt = h.st - stBefore;
+  if (deltaSt) nar(`スタミナ ${deltaSt > 0 ? '+' : ''}${deltaSt}（${h.st}/${h.maxSt}）`);
+  if (h.hp > 0 && fatigueAfter !== fatigueBefore && fatigueAfter !== 'fresh' && h.st < stBefore) {
+    nar(fatigueAfter === 'exhausted' ? '疲労が限界に近づき、攻撃と回避の精度が落ちた。' : 'ビーデルの呼吸が荒くなってきた。');
+    say('breath');
+  } else if (h.hp > 0 && fatigueAfter !== 'fresh' && G.turn % 3 === 0) say('breath');
+  if (fatigueAfter === 'exhausted') h.spirit -= 2; // 疲れてくると気持ちも削られる
   h.spirit = clamp(h.spirit, 0, 100);
 
   // 戦況フェーズの変化
@@ -303,12 +329,13 @@ async function takeTurn(heroAct) {
     else if (h.hp <= 0) {
       result = '敗北';
       say('hurt_big');
+      say('defeat');
       nar('ビーデルの体から力が抜け、その場に崩れ落ちた……。');
       nar(`${e.name}は、動かなくなったビーデルを静かに見下ろしている。`);
     } else {
       result = '勝利';
       nar(`${e.name}はその場に倒れ、動かなくなった。`);
-      say(h.hp / h.maxHp > 0.5 ? 'taunt' : 'rally');
+      say('victory');
     }
     G.result = result;
   }
@@ -345,6 +372,7 @@ function bar(id, v, max) {
 function render() {
   const h = G.hero, e = G.enemy, ph = phaseOf(h);
   bar('#e-hp', e.hp, e.maxHp); bar('#e-pos', e.pos, e.maxPos);
+  bar('#e-st', e.st, e.maxSt);
   bar('#h-hp', h.hp, h.maxHp); bar('#h-st', h.st, h.maxSt); bar('#h-pos', h.pos, h.maxPos);
   $('#e-name').textContent = e.name + (e.down ? '（ダウン）' : '');
   $('#turn').textContent = `ターン ${G.turn}`;
@@ -359,6 +387,9 @@ function render() {
   }
   $('#hint').textContent = G.plan ? G.plan.hint : '';
   $('#chance').style.display = h.chance ? '' : 'none';
+  const fatigue = fatigueOf(h);
+  $('#fatigue').textContent = ({fresh:'疲労：なし', tired:'疲労：中（攻撃・回避低下）', exhausted:'疲労：大（攻撃・回避大幅低下）'})[fatigue];
+  $('#fatigue').dataset.level = fatigue;
   if (DEBUG) $('#debug').textContent = `気力 ${h.spirit} / フェーズ ${ph} / 敵の予定 ${G.plan?.act} / 敵スタミナ ${e.st}`;
 
   const ok = availability(h);
@@ -368,8 +399,9 @@ function render() {
   for (const k of keys) {
     const b = document.createElement('button');
     const usable = ok[k] === true && !G.busy && !G.over;
+    const costLabel = k === 'guard' ? '回復 5〜18' : `消費 ${CFG.cost[k] || 0}`;
     b.disabled = !usable;
-    b.innerHTML = `<span>${ACTIONS[k].name}</span><small>${ok[k] === true ? ACTIONS[k].sub : ok[k]}</small>`;
+    b.innerHTML = `<span>${ACTIONS[k].name} · ${costLabel}</span><small>${ok[k] === true ? ACTIONS[k].sub : ok[k]}</small>`;
     b.onclick = () => takeTurn(k);
     box.appendChild(b);
   }
