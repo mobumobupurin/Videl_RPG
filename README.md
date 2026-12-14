@@ -43,7 +43,8 @@ URLの末尾に `?debug` を付けると、隠しパラメータ（ビーデル�
 - `js/battle.js`：戦闘処理。数値は先頭の `CFG` でまとめて調整できる
 - `js/voices.js`：ボイスと鳴らす場面の対応表
 - `assets/voices/`：MP3ボイス（`V00001_分類_セリフ.mp3`）。ファイル名の3つ目の項目が、ゲーム内のセリフとして表示される
-- `assets/images/cutout/`：立ち絵の白背景を透明にした版（ゲームではこちらを表示）。元画像の `V000x.jpg` を追加・差し替えたら `python3 tools/make_cutout.py 元画像.jpg 出力.png` で作り直す（AIの背景除去 rembg を使用：`pip install "rembg[cpu]"`）
+- `assets/images/original/`：透過済みの元PNG（あるものだけ）。ここにある立ち絵は、縮小してそのまま `cutout/` に使う
+- `assets/images/cutout/`：ゲームで表示する透過済みの立ち絵。元PNGがないものは、jpgから白背景を抜いて作っている。元画像の `V000x.jpg` を追加・差し替えたら `python3 tools/make_cutout.py 元画像.jpg 出力.png` で作り直す（AIの背景除去 rembg を使用：`pip install "rembg[cpu]"`）
 - `assets/images/arena.jpg`：背景。立ち絵は `assets/images/V0001.jpg`（V0001：戦闘時の立ち姿）。疲労時は専用の `videl_tired.png` / `videl_empty.png` がなければ V0001 を表示する。`videl_held.png` / `videl_down.png` は専用差分用。
 
 - `assets/images/V0002.jpg`（V0002：敵へのセリフ・挑発時の立ち姿）。会話行で一時的に表示し、終了後に通常の状態差分へ戻る。
