@@ -15,6 +15,8 @@ const $ = s => document.querySelector(s);
 const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const DEBUG = new URLSearchParams(location.search).has('debug');
+// 画像も更新が反映されるように、index.html の ?v=… を画像URLにも付ける
+const ASSET_V = ((document.currentScript && document.currentScript.src) || '').match(/\?v=\w+/)?.[0] || '';
 
 const CFG = {
   hero:  { name: 'ビーデル',     st: 100, vit: 60 },
@@ -286,8 +288,8 @@ function Script() {
     say(tag, sfx) {
       const v = Voice.pickLine(tag);
       if (v) lines.push({ cls: 'line', text: `ビーデル「${v.text}」`, voice: v.file, sfx,
-        portrait: ['start', 'encounter', 'provoke', 'taunt', 'rally'].includes(tag) ? 'speech'
-          : tag.startsWith('hurt_') && ['bodyhit', 'bodyhit_heavy'].includes(lines.at(-1)?.portrait) ? lines.at(-1).portrait : null });
+        portrait: ['start', 'taunt', 'rally', 'tough', 'victory'].includes(tag) ? 'speech'
+          : ['hurt_light', 'hurt_heavy', 'hurt_big', 'grabbed', 'held'].includes(tag) && ['bodyhit', 'bodyhit_heavy'].includes(lines.at(-1)?.portrait) ? lines.at(-1).portrait : null });
       else if (sfx) lines.push({ cls: 'nar', text: '', sfx });
     },
     sfx(s) { if (lines.length) lines[lines.length - 1].sfx2 = s; },
@@ -304,8 +306,12 @@ function heroHurt(S, r, big) {
     // やられた瞬間のアップ（カットイン）
     last.cutin = last.sfx === 'squeeze' ? 'hold' : last.sfx === 'down' ? 'down' : big ? 'heavy' : 'light';
   }
-  if (r.over > 0 && h.vit / h.maxVit <= .5) S.say('hurt_big');
-  else S.say(big ? 'hurt_heavy' : 'hurt_light');
+  let tag = big ? 'hurt_heavy' : 'hurt_light';
+  if (last?.sfx === 'grab') tag = 'grabbed';
+  else if (last?.sfx === 'squeeze') tag = 'held';
+  if (r.over > 0 && h.vit / h.maxVit <= .5) tag = 'hurt_big';
+  else if (tag === 'hurt_light' && h.st / h.maxSt > .6 && Math.random() < .3) tag = 'tough';
+  S.say(tag);
   if (r.emptied) { S.nar('ビーデルのスタミナが尽きた……。体が思うように動かない！'); S.say('breath'); }
 }
 
@@ -318,6 +324,7 @@ function heroAct(S, R) {
   if (act === 'struggle') {
     if (h.state !== 'held') return S.nar('ビーデルはすでに組み技から抜け出している。');
     pay(h, CFG.cost.struggle);
+    S.say('struggle');
     if (roll(h, 'struggle')) { h.state = 'normal'; S.nar('ビーデルは必死にもがき、腕の中から抜け出した！', 'whiff'); }
     else S.nar(h.st <= 0 ? 'ビーデルはもがいたが、腕に力が入らない……。' : 'ビーデルはもがいたが、腕はびくともしない……！');
     return;
@@ -326,7 +333,7 @@ function heroAct(S, R) {
   if (act === 'stand') {
     if (h.state !== 'down') return S.nar('ビーデルはすでに起き上がっている。');
     pay(h, CFG.cost.stand);
-    if (roll(h, 'stand')) { h.state = 'normal'; S.nar('ビーデルはふらつきながらも、なんとか立ち上がった！'); }
+    if (roll(h, 'stand')) { h.state = 'normal'; S.nar('ビーデルはふらつきながらも、なんとか立ち上がった！'); S.say('stand'); }
     else S.nar(h.st <= 0 ? '立ち上がろうとしたが、膝に力が入らない……。' : 'ビーデルは起き上がろうとしたが、体がついてこない！', 'fail');
     return;
   }
@@ -349,7 +356,8 @@ function heroAct(S, R) {
     if (h.st / h.maxSt <= .3) S.say('breath');
     return;
   }
-  S.say(act === 'attack' ? 'atk' : 'strong');
+  const weak = e.state === 'down' || e.st / e.maxSt <= .3;
+  S.say(hOpen ? 'opening' : act === 'attack' ? 'atk' : weak && Math.random() < .5 ? 'finisher' : 'strong');
   const def = e.state === 'normal' ? G.eDef : 'none';
   const dOk = def !== 'none' && roll(e, def);
   if (def !== 'none') pay(e, CFG.defCost[def]);
@@ -423,9 +431,9 @@ function enemyAct(S, R) {
 
   if (!eOk) return S.nar(act === 'grab' ? `${E()}が組み付こうとして、空を掴んだ。` : `${E()}の攻撃は空を切った。`, 'whiff');
   if (act === 'attack') {
-    if (def === 'guard' && hOk) { damage(h, CFG.hit.chip); damage(e, CFG.hit.parry); S.nar(`ビーデルは${E()}の拳を受け流した！ 相手の体勢がわずかに崩れる。`, 'block'); }
+    if (def === 'guard' && hOk) { damage(h, CFG.hit.chip); damage(e, CFG.hit.parry); S.nar(`ビーデルは${E()}の拳を受け流した！ 相手の体勢がわずかに崩れる。`, 'block'); if (h.st / h.maxSt > .5 && Math.random() < .35) S.say('taunt'); }
     else if (def === 'evade' && hOk && Math.random() < .5) { S.nar(`ビーデルは軽やかなステップで${E()}の拳をかわした！`, 'whiff'); S.say('evade'); }
-    else if (def === 'counter' && hOk) { damage(e, CFG.hit.counter); S.say('atk'); S.nar(`ビーデルは${E()}の拳をかいくぐり、カウンターを叩き込んだ！`, 'hit'); }
+    else if (def === 'counter' && hOk) { damage(e, CFG.hit.counter); S.say('counter'); S.nar(`ビーデルは${E()}の拳をかいくぐり、カウンターを叩き込んだ！`, 'hit'); }
     else {
       if (def === 'counter') S.nar('カウンターを狙ったが、タイミングが合わない！');
       const r = damage(h, CFG.hit.attack * mul); R.heroHit = true; S.nar(hitText('attack'), 'hit'); heroHurt(S, r, false);
@@ -440,7 +448,7 @@ function enemyAct(S, R) {
     }
   } else if (act === 'grab') {
     if (def === 'evade' && hOk) { h.opening = true; damage(e, CFG.hit.whiff); S.nar(`ビーデルは${E()}の腕をすり抜けた！ 今がチャンスだ！`, 'whiff'); S.say('evade'); }
-    else if (def === 'counter' && hOk) { damage(e, CFG.hit.counter); S.say('atk'); S.nar(`組み付こうとした${E()}の顔面に、ビーデルのカウンターが決まった！`, 'hit'); }
+    else if (def === 'counter' && hOk) { damage(e, CFG.hit.counter); S.say('counter'); S.nar(`組み付こうとした${E()}の顔面に、ビーデルのカウンターが決まった！`, 'hit'); }
     else {
       if (def === 'guard') S.nar('ガードを固めたが、そのまま腕ごと抱え込まれた！');
       const r = damage(h, CFG.hit.grab * mul); h.state = 'held'; S.nar(hitText('grab'), 'grab'); heroHurt(S, r, false);
@@ -458,7 +466,10 @@ function resolveRound() {
   const passive = ['endure', 'cover', 'roll', 'focus'].includes(hAct);
   // （受け身の行動は、ラウンドの最初に構えを描写する）
   const heroFirst = passive || speedOf(h, hAct) >= speedOf(e, eAct);
-  if (!passive && eAct !== 'stand') S.nar(heroFirst ? '素早さで上回った！ ビーデルが先に動く！' : `${E()}のほうが速い！`);
+  if (!passive && eAct !== 'stand') {
+    S.nar(heroFirst ? '素早さで上回った！ ビーデルが先に動く！' : `${E()}のほうが速い！`);
+    if (!heroFirst && Math.random() < .3) S.say('surprised');
+  }
 
   const order = heroFirst ? ['h', 'e'] : ['e', 'h'];
   order.forEach((who, i) => {
@@ -483,6 +494,7 @@ function afterRound(S) {
   if (er <= .6 && !e.cues.has(60)) { e.cues.add(60); S.nar(`${E()}の呼吸が、わずかに乱れてきた。`); }
   if (er <= .3 && !e.cues.has(30)) { e.cues.add(30); S.nar(`${E()}の動きが、目に見えて鈍ってきている！`); S.say('rally'); }
   if (e.st <= 0 && !e.cues.has(0)) { e.cues.add(0); S.nar(`${E()}は肩で息をしている。もう余力はなさそうだ！`); }
+  if (h.st / h.maxSt <= .3 && h.st > 0 && !h.cues.has('pinch')) { h.cues.add('pinch'); S.say('pinch'); }
   const vr = h.vit / h.maxVit;
   if (vr <= .66 && !h.cues.has(66)) { h.cues.add(66); S.nar('ビーデルの視界が、ぐらりと揺れた……。'); }
   if (vr <= .33 && !h.cues.has(33)) { h.cues.add(33); S.nar('ビーデルの意識が、少しずつ遠のいていく……。'); }
@@ -541,6 +553,15 @@ function surrender() {
     $('#surrender').classList.add('armed');
     clearTimeout(G.surrenderTimer);
     G.surrenderTimer = setTimeout(disarmSurrender, 3000);
+    // 疲れているときは、ビーデルが降参をこばむ
+    if (G.h.st / G.h.maxSt <= .3) {
+      const v = Voice.pickLine('refuse');
+      if (v) {
+        Voice.play(v.file);
+        const p = document.createElement('p'); p.className = 'line'; p.textContent = `ビーデル「${v.text}」`;
+        $('#log').appendChild(p); $('#log').scrollTop = $('#log').scrollHeight;
+      }
+    }
     return;
   }
   disarmSurrender();
@@ -582,7 +603,7 @@ function showCutin(kind) {
   if (!C || !cutinOn) return 0;
   const box = $('#cutin');
   box.className = C.cls;
-  box.querySelector('.cut-img').style.backgroundImage = `url("${C.img}")`;
+  box.querySelector('.cut-img').style.backgroundImage = `url("${C.img}${ASSET_V}")`;
   box.querySelector('.cut-text').textContent = pick(C.text);
   box.hidden = false;
   void box.offsetWidth;
@@ -650,7 +671,7 @@ function render() {
   if (pt.dataset.state !== key) {
     pt.dataset.state = key;
     const img = $('#portrait img'); img.hidden = false;
-    img.src = PORTRAIT[key] || `assets/images/videl_${key}.png`;
+    img.src = (PORTRAIT[key] || `assets/images/videl_${key}.png`) + ASSET_V;
   }
   $('#state').textContent = STATE_LABEL[h.state] || fatigueLabel(h) || '構えている';
   $('#opening').hidden = !h.opening;
@@ -729,8 +750,8 @@ window.addEventListener('DOMContentLoaded', () => {
   $('#portrait img').onerror = e => {
     const img = e.target;
     const key = $('#portrait').dataset.state;
-    if (['tired', 'empty', 'speech', 'bodyhit', 'bodyhit_heavy'].includes(key) && !img.src.endsWith(PORTRAIT.normal)) {
-      img.src = PORTRAIT.normal;
+    if (['tired', 'empty', 'speech', 'bodyhit', 'bodyhit_heavy'].includes(key) && !img.src.includes(PORTRAIT.normal)) {
+      img.src = PORTRAIT.normal + ASSET_V;
     } else img.hidden = true;
   };
   if (DEBUG) $('#debug').hidden = false;
