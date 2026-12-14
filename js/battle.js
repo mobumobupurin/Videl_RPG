@@ -543,7 +543,8 @@ function render() {
   const pt = $('#portrait');
   if (pt.dataset.state !== key) {
     pt.dataset.state = key;
-    const img = $('#portrait img'); img.hidden = false; img.src = `assets/images/videl_${key}.png`;
+    const img = $('#portrait img'); img.hidden = false;
+    img.src = key === 'normal' ? 'assets/images/V0001.jpg' : `assets/images/videl_${key}.png`;
   }
   $('#state').textContent = STATE_LABEL[h.state] || fatigueLabel(h) || '構えている';
   $('#opening').hidden = !h.opening;
@@ -603,6 +604,12 @@ window.addEventListener('DOMContentLoaded', () => {
   const vb = $('#voice-toggle'), sb = $('#sfx-toggle');
   vb.onclick = () => { Voice.enabled = !Voice.enabled; if (!Voice.enabled) Voice.stop(); vb.textContent = Voice.enabled ? '🔊 ボイス' : '🔇 ボイス'; };
   sb.onclick = () => { Sfx.enabled = !Sfx.enabled; sb.textContent = Sfx.enabled ? '🔔 効果音' : '🔕 効果音'; };
-  $('#portrait img').onerror = e => { e.target.hidden = true; };
+  $('#portrait img').onerror = e => {
+    const img = e.target;
+    const key = $('#portrait').dataset.state;
+    if (['tired', 'empty'].includes(key) && !img.src.endsWith('/V0001.jpg')) {
+      img.src = 'assets/images/V0001.jpg';
+    } else img.hidden = true;
+  };
   if (DEBUG) $('#debug').hidden = false;
 });
