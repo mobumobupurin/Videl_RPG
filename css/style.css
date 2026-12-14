@@ -87,3 +87,36 @@ header .toggles { display: flex; gap: 6px; }
 #hint .sub { color: #c9b27a; font-size: 12px; opacity: .85; }
 #back { background: none; border: 1px solid #4a4266; color: #b9b2d0; border-radius: 8px; padding: 6px; font-size: 13px; }
 #back[hidden] { display: none; }
+
+/* ---- カットイン（やられた瞬間のアップ） ---- */
+#cutin { position: fixed; left: 0; right: 0; top: 50%; height: 46vh; max-height: 420px; transform: translateY(-50%); z-index: 50; pointer-events: none; overflow: hidden;
+  clip-path: polygon(0 8%, 100% 0, 100% 92%, 0 100%); background: #1a0c12; }
+#cutin[hidden] { display: none; }
+#cutin .cut-lines { position: absolute; inset: -50%; background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(255,255,255,.0) 0deg 4deg, rgba(255,255,255,.18) 4deg 5deg);
+  animation: spin 1.2s linear infinite; }
+#cutin.heavy { background: radial-gradient(circle at 45% 40%, #5a1020 0%, #1a0508 70%); }
+#cutin.hold { background: radial-gradient(circle at 45% 40%, #2a1838 0%, #0d0812 70%); }
+#cutin .cut-img { position: absolute; inset: 0; background-repeat: no-repeat; background-size: 220% auto; background-position: 40% 17%;
+  filter: drop-shadow(0 0 12px rgba(0,0,0,.8)); }
+#cutin .cut-text { position: absolute; right: 6%; top: 10%; font-size: 44px; font-weight: 900; color: #fff; letter-spacing: -2px;
+  -webkit-text-stroke: 2px #2a0008; text-shadow: 3px 3px 0 #c8102e, 0 0 14px rgba(255,60,80,.8); transform: rotate(-8deg); }
+#cutin.heavy .cut-text { font-size: 54px; color: #ffe14a; }
+#cutin.hold .cut-text { font-size: 34px; color: #e6c8ff; text-shadow: 2px 2px 0 #5a2a8a; }
+#cutin .cut-flash { position: absolute; inset: 0; background: #fff; opacity: 0; }
+#cutin.show { animation: cut-in .18s ease-out both; }
+#cutin.show .cut-img { animation: cut-zoom 1.3s ease-out both, cut-shake .3s .05s; }
+#cutin.show .cut-text { animation: cut-pop .25s .06s cubic-bezier(.2,2,.5,1) both; }
+#cutin.show .cut-flash { animation: cut-flash .25s ease-out; }
+#cutin.heavy.show .cut-flash { animation: cut-flash-red .35s ease-out; }
+#cutin.heavy.show .cut-img { animation: cut-zoom 1.3s ease-out both, cut-shake .45s .05s; }
+#cutin.hold.show .cut-img { animation: cut-squeeze 1.1s ease-in-out both; }
+#cutin.hide { animation: cut-out .2s ease-in both; }
+@keyframes cut-in { from { transform: translateY(-50%) scaleY(0); } to { transform: translateY(-50%) scaleY(1); } }
+@keyframes cut-out { to { transform: translateY(-50%) scaleY(0); opacity: 0; } }
+@keyframes cut-zoom { from { background-size: 195% auto; } to { background-size: 225% auto; } }
+@keyframes cut-squeeze { 0%,100% { background-size: 220% auto; } 50% { background-size: 228% auto; filter: brightness(.85); } }
+@keyframes cut-shake { 0%,100% { transform: translate(0,0); } 20% { transform: translate(-12px,6px); } 40% { transform: translate(10px,-6px); } 60% { transform: translate(-7px,3px); } 80% { transform: translate(4px,-2px); } }
+@keyframes cut-pop { from { transform: rotate(-8deg) scale(2.4); opacity: 0; } to { transform: rotate(-8deg) scale(1); opacity: 1; } }
+@keyframes cut-flash { from { opacity: .85; } to { opacity: 0; } }
+@keyframes cut-flash-red { 0% { opacity: .9; background: #fff; } 40% { opacity: .5; background: #ff2040; } 100% { opacity: 0; } }
+@keyframes spin { to { transform: rotate(360deg); } }

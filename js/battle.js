@@ -299,7 +299,11 @@ function heroHurt(S, r, big) {
   const h = G.h;
   // 直前の被弾描写のあいだ、被弾の立ち絵（軽い：V0005／重い：V0006）を出す
   const last = S.lines[S.lines.length - 1];
-  if (last) last.portrait = big ? 'bodyhit_heavy' : 'bodyhit';
+  if (last) {
+    last.portrait = big ? 'bodyhit_heavy' : 'bodyhit';
+    // やられた瞬間のアップ（カットイン）
+    last.cutin = last.sfx === 'squeeze' ? 'hold' : last.sfx === 'down' ? 'down' : big ? 'heavy' : 'light';
+  }
   if (r.over > 0 && h.vit / h.maxVit <= .5) S.say('hurt_big');
   else S.say(big ? 'hurt_heavy' : 'hurt_light');
   if (r.emptied) { S.nar('ビーデルのスタミナが尽きた……。体が思うように動かない！'); S.say('breath'); }
@@ -565,6 +569,30 @@ function finish(lines, title, reason, sfx) {
   });
 }
 
+// ---------- カットイン（やられた瞬間のアップ） ----------
+const CUTIN = {
+  light: { img: 'assets/images/cutout/V0005.png', text: ['バシッ！', 'ドッ！', 'ガッ！'],         dur: 900,  cls: 'light' },
+  heavy: { img: 'assets/images/cutout/V0006.png', text: ['ドゴォッ！', 'ズドン！', 'ドスッ！'],  dur: 1300, cls: 'heavy' },
+  hold:  { img: 'assets/images/cutout/V0005.png', text: ['ギリギリ……', 'ミシッ……'],          dur: 1100, cls: 'hold' },
+  down:  { img: 'assets/images/cutout/V0006.png', text: ['ズシャァッ！', 'ドサッ！'],          dur: 1300, cls: 'heavy' },
+};
+let cutinOn = true;
+function showCutin(kind) {
+  const C = CUTIN[kind];
+  if (!C || !cutinOn) return 0;
+  const box = $('#cutin');
+  box.className = C.cls;
+  box.querySelector('.cut-img').style.backgroundImage = `url("${C.img}")`;
+  box.querySelector('.cut-text').textContent = pick(C.text);
+  box.hidden = false;
+  void box.offsetWidth;
+  box.classList.add('show');
+  clearTimeout(showCutin.t);
+  showCutin.t = setTimeout(() => { box.classList.remove('show'); box.classList.add('hide'); }, C.dur - 200);
+  setTimeout(() => { if (!box.classList.contains('show')) box.hidden = true; }, C.dur);
+  return C.dur;
+}
+
 // ---------- 表示 ----------
 function showLines(lines) {
   return new Promise(res => {
@@ -589,7 +617,8 @@ function showLines(lines) {
         }
       }
       render();
-      setTimeout(step, L.cls.startsWith('phase') ? 250 : L.text ? CFG.lineDelay : 0);
+      const cut = L.cutin ? showCutin(L.cutin) : 0;
+      setTimeout(step, Math.max(cut, L.cls.startsWith('phase') ? 250 : L.text ? CFG.lineDelay : 0));
     };
     step();
   });
@@ -695,6 +724,8 @@ window.addEventListener('DOMContentLoaded', () => {
   const vb = $('#voice-toggle'), sb = $('#sfx-toggle');
   vb.onclick = () => { Voice.enabled = !Voice.enabled; if (!Voice.enabled) Voice.stop(); vb.textContent = Voice.enabled ? '🔊 ボイス' : '🔇 ボイス'; };
   sb.onclick = () => { Sfx.enabled = !Sfx.enabled; sb.textContent = Sfx.enabled ? '🔔 効果音' : '🔕 効果音'; };
+  const cb = $('#cutin-toggle');
+  cb.onclick = () => { cutinOn = !cutinOn; cb.textContent = cutinOn ? '🎬 カットイン' : '🚫 カットイン'; };
   $('#portrait img').onerror = e => {
     const img = e.target;
     const key = $('#portrait').dataset.state;
