@@ -530,6 +530,13 @@ function showLines(lines) {
 }
 
 const STATE_LABEL = { held: '組み付かれている', down: 'ダウン' };
+// 立ち絵（白背景を透明にした版。元画像は assets/images/V000x.jpg）
+const PORTRAIT = {
+  normal:        'assets/images/cutout/V0001.png', // 戦闘時の立ち姿
+  speech:        'assets/images/cutout/V0002.png', // セリフ・挑発
+  bodyhit:       'assets/images/cutout/V0005.png', // 腹部被弾
+  bodyhit_heavy: 'assets/images/cutout/V0006.png', // 腹部への重い打撃
+};
 function render() {
   if (!G) return;
   const h = G.h, e = G.e;
@@ -546,7 +553,7 @@ function render() {
   if (pt.dataset.state !== key) {
     pt.dataset.state = key;
     const img = $('#portrait img'); img.hidden = false;
-    img.src = key === 'bodyhit_heavy' ? 'assets/images/V0006.jpg' : key === 'bodyhit' ? 'assets/images/V0005.jpg' : key === 'speech' ? 'assets/images/V0002.jpg' : key === 'normal' ? 'assets/images/V0001.jpg' : `assets/images/videl_${key}.png`;
+    img.src = PORTRAIT[key] || `assets/images/videl_${key}.png`;
   }
   $('#state').textContent = STATE_LABEL[h.state] || fatigueLabel(h) || '構えている';
   $('#opening').hidden = !h.opening;
@@ -609,8 +616,8 @@ window.addEventListener('DOMContentLoaded', () => {
   $('#portrait img').onerror = e => {
     const img = e.target;
     const key = $('#portrait').dataset.state;
-    if (['tired', 'empty', 'speech', 'bodyhit', 'bodyhit_heavy'].includes(key) && !img.src.endsWith('/V0001.jpg')) {
-      img.src = 'assets/images/V0001.jpg';
+    if (['tired', 'empty', 'speech', 'bodyhit', 'bodyhit_heavy'].includes(key) && !img.src.endsWith(PORTRAIT.normal)) {
+      img.src = PORTRAIT.normal;
     } else img.hidden = true;
   };
   if (DEBUG) $('#debug').hidden = false;

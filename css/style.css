@@ -76,3 +76,9 @@ header .toggles { display: flex; gap: 6px; }
 #actions[data-count="3"] button { font-size: 14px; }
 #portrait.shake { animation: shake .35s; }
 @keyframes shake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
+
+/* ---- 立ち絵 ---- */
+#portrait { align-items: flex-end; }
+#portrait img { object-fit: contain; object-position: center bottom; filter: drop-shadow(0 6px 10px rgba(0,0,0,.6)); }
+#portrait .state-box { position: absolute; left: 8px; bottom: 8px; padding: 4px 10px; text-align: left; }
+#portrait .state-box #state { font-size: 13px; }
