@@ -46,3 +46,5 @@ URLの末尾に `?debug` を付けると、隠しパラメータ（ビーデル�
 - `assets/images/arena.jpg`：背景。立ち絵は `assets/images/V0001.jpg`（V0001：戦闘時の立ち姿）。疲労時は専用の `videl_tired.png` / `videl_empty.png` がなければ V0001 を表示する。`videl_held.png` / `videl_down.png` は専用差分用。
 
 - `assets/images/V0002.jpg`（V0002：敵へのセリフ・挑発時の立ち姿）。会話行で一時的に表示し、終了後に通常の状態差分へ戻る。
+
+- `assets/images/V0003.jpg`（V0003：複数の敵に囲まれたときなどの警戒・戦闘態勢）。複数敵戦や専用イベント用の予約素材。
