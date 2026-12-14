@@ -258,11 +258,11 @@ function Script() {
   const lines = [];
   return {
     lines,
-    nar(t, sfx) { if (t) lines.push({ cls: 'nar', text: t, sfx }); },
+    nar(t, sfx) { if (t) lines.push({ cls: 'nar', text: t, sfx, portrait: /腹部/.test(t) && ['hit','heavy'].includes(sfx) ? 'bodyhit' : null }); },
     head(t, cls, sfx) { lines.push({ cls, text: t, sfx }); },
     say(tag, sfx) {
       const v = Voice.pickLine(tag);
-      if (v) lines.push({ cls: 'line', text: `ビーデル「${v.text}」`, voice: v.file, sfx, portrait: ['start','encounter','provoke','taunt','rally'].includes(tag) ? 'speech' : null });
+      if (v) lines.push({ cls: 'line', text: `ビーデル「${v.text}」`, voice: v.file, sfx, portrait: ['start','encounter','provoke','taunt','rally'].includes(tag) ? 'speech' : tag.startsWith('hurt_') && lines.at(-1)?.portrait === 'bodyhit' ? 'bodyhit' : null });
       else if (sfx) lines.push({ cls: 'nar', text: '', sfx });
     },
     sfx(s) { if (lines.length) lines[lines.length - 1].sfx2 = s; },
@@ -507,9 +507,10 @@ function showLines(lines) {
     const log = $('#log');
     let i = 0;
     const step = () => {
-      if (i >= lines.length) { G.speechPose = false; render(); return res(); }
+      if (i >= lines.length) { G.speechPose = false; G.hitPose = false; render(); return res(); }
       const L = lines[i++];
       G.speechPose = L.portrait === 'speech';
+      G.hitPose = L.portrait === 'bodyhit';
       Sfx.play(L.sfx);
       if (L.sfx2) setTimeout(() => Sfx.play(L.sfx2), 90);
       if (L.voice) Voice.play(L.voice);
@@ -540,12 +541,12 @@ function render() {
   $('#h-status').textContent = STATE_LABEL[h.state] || fatigueLabel(h);
   $('#e-status').textContent = e.state === 'down' ? 'ダウン' : '';
 
-  const key = h.state !== 'normal' ? h.state : G.speechPose && h.st > 0 ? 'speech' : h.st <= 0 ? 'empty' : h.st / h.maxSt <= .3 ? 'tired' : 'normal';
+  const key = h.state !== 'normal' ? h.state : G.hitPose ? 'bodyhit' : G.speechPose && h.st > 0 ? 'speech' : h.st <= 0 ? 'empty' : h.st / h.maxSt <= .3 ? 'tired' : 'normal';
   const pt = $('#portrait');
   if (pt.dataset.state !== key) {
     pt.dataset.state = key;
     const img = $('#portrait img'); img.hidden = false;
-    img.src = key === 'speech' ? 'assets/images/V0002.jpg' : key === 'normal' ? 'assets/images/V0001.jpg' : `assets/images/videl_${key}.png`;
+    img.src = key === 'bodyhit' ? 'assets/images/V0005.jpg' : key === 'speech' ? 'assets/images/V0002.jpg' : key === 'normal' ? 'assets/images/V0001.jpg' : `assets/images/videl_${key}.png`;
   }
   $('#state').textContent = STATE_LABEL[h.state] || fatigueLabel(h) || '構えている';
   $('#opening').hidden = !h.opening;
@@ -608,7 +609,7 @@ window.addEventListener('DOMContentLoaded', () => {
   $('#portrait img').onerror = e => {
     const img = e.target;
     const key = $('#portrait').dataset.state;
-    if (['tired', 'empty', 'speech'].includes(key) && !img.src.endsWith('/V0001.jpg')) {
+    if (['tired', 'empty', 'speech', 'bodyhit'].includes(key) && !img.src.endsWith('/V0001.jpg')) {
       img.src = 'assets/images/V0001.jpg';
     } else img.hidden = true;
   };
