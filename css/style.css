@@ -82,3 +82,8 @@ header .toggles { display: flex; gap: 6px; }
 #portrait img { object-fit: contain; object-position: center bottom; filter: drop-shadow(0 6px 10px rgba(0,0,0,.6)); }
 #portrait .state-box { position: absolute; left: 8px; bottom: 8px; padding: 4px 10px; text-align: left; }
 #portrait .state-box #state { font-size: 13px; }
+
+/* ---- 素早さ順バトル ---- */
+#hint .sub { color: #c9b27a; font-size: 12px; opacity: .85; }
+#back { background: none; border: 1px solid #4a4266; color: #b9b2d0; border-radius: 8px; padding: 6px; font-size: 13px; }
+#back[hidden] { display: none; }
