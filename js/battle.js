@@ -258,7 +258,7 @@ function Script() {
   const lines = [];
   return {
     lines,
-    nar(t, sfx) { if (t) lines.push({ cls: 'nar', text: t, sfx, portrait: /腹部/.test(t) && ['hit','heavy'].includes(sfx) ? (sfx === 'heavy' ? 'bodyhit_heavy' : 'bodyhit') : null }); },
+    nar(t, sfx) { if (t) lines.push({ cls: 'nar', text: t, sfx }); },
     head(t, cls, sfx) { lines.push({ cls, text: t, sfx }); },
     say(tag, sfx) {
       const v = Voice.pickLine(tag);
@@ -272,6 +272,9 @@ function Script() {
 // ビーデルが攻撃を受けたときの共通処理
 function heroHurt(S, r, big) {
   const h = G.h;
+  // 直前の被弾描写のあいだ、被弾の立ち絵（軽い：V0005／重い：V0006）を出す
+  const last = S.lines[S.lines.length - 1];
+  if (last) last.portrait = big ? 'bodyhit_heavy' : 'bodyhit';
   if (r.over > 0 && h.vit / h.maxVit <= .5) S.say('hurt_big');
   else S.say(big ? 'hurt_heavy' : 'hurt_light');
   if (r.emptied) { S.nar('ビーデルのスタミナが尽きた……。体が思うように動かない！'); S.say('breath'); }
@@ -534,8 +537,8 @@ const STATE_LABEL = { held: '組み付かれている', down: 'ダウン' };
 const PORTRAIT = {
   normal:        'assets/images/cutout/V0001.png', // 戦闘時の立ち姿
   speech:        'assets/images/cutout/V0002.png', // セリフ・挑発
-  bodyhit:       'assets/images/cutout/V0005.png', // 腹部被弾
-  bodyhit_heavy: 'assets/images/cutout/V0006.png', // 腹部への重い打撃
+  bodyhit:       'assets/images/cutout/V0005.png', // 攻撃を受けたとき
+  bodyhit_heavy: 'assets/images/cutout/V0006.png', // 重い攻撃を受けたとき
 };
 function render() {
   if (!G) return;
@@ -548,7 +551,7 @@ function render() {
   $('#h-status').textContent = STATE_LABEL[h.state] || fatigueLabel(h);
   $('#e-status').textContent = e.state === 'down' ? 'ダウン' : '';
 
-  const key = h.state !== 'normal' ? h.state : G.hitPose ? G.hitPose : G.speechPose && h.st > 0 ? 'speech' : h.st <= 0 ? 'empty' : h.st / h.maxSt <= .3 ? 'tired' : 'normal';
+  const key = G.hitPose && h.state !== 'down' ? G.hitPose : h.state !== 'normal' ? h.state : G.speechPose && h.st > 0 ? 'speech' : h.st <= 0 ? 'empty' : h.st / h.maxSt <= .3 ? 'tired' : 'normal';
   const pt = $('#portrait');
   if (pt.dataset.state !== key) {
     pt.dataset.state = key;
